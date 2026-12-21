@@ -1,0 +1,36 @@
+name: Build APK
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Unzip project
+        run: unzip -o ./*.zip -d app
+      - name: Build web app and Android project
+        working-directory: app
+        run: |
+          npm install
+          npm run build
+          npm install @capacitor/core@8 @capacitor/android@8
+          npm install -D @capacitor/cli@8
+          npx cap init Sudoku com.example.sudoku --web-dir dist
+          npx cap add android
+          npx cap sync android
+      - name: Build APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sudoku-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          
